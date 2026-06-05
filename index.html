@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hackathon Tabu</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            background-image: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(to right, #22c55e, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            letter-spacing: -1px;
+        }
+
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 8px; font-weight: 500; text-transform: uppercase; }
+        
+        select, input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            outline: none;
+            transition: border 0.3s;
+        }
+        
+        select:focus, input[type="text"]:focus { border-color: #22c55e; }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .btn:active:not(:disabled) { transform: scale(0.96); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.1); }
+        
+        .btn-game { padding: 20px 10px; border-radius: 16px; font-size: 1.2rem; display: flex; flex-direction: column; align-items: center; gap: 5px;}
+        .btn-game span { font-size: 0.8rem; font-weight: 500; opacity: 0.8; }
+        
+        .btn-taboo { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-correct { background: linear-gradient(135deg, #22c55e, #16a34a); }
+        .btn-pass { background: linear-gradient(135deg, #64748b, #475569); }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 420px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .stat-box { display: flex; flex-direction: column; align-items: center; }
+        .stat-label { font-size: 0.7rem; color: #94a3b8; font-weight: 700; }
+        .stat-value { font-size: 1.5rem; font-weight: 900; }
+        
+        #timer.hurry { color: #ef4444; animation: pulse 0.5s infinite alternate; }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+        .card-container {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 3/4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        #card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .controls { display: flex; gap: 12px; width: 100%; max-width: 420px; }
+
+        /* Liderlik Tablosu Ekstra Stilleri */
+        .filter-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .filter-group select { padding: 10px; font-size: 0.9rem; }
+
+        .leaderboard-list {
+            list-style: none;
+            margin: 0 0 20px 0;
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .leaderboard-list::-webkit-scrollbar { width: 5px; }
+        .leaderboard-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 5px; }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            font-weight: 600;
+            border-left: 4px solid #22c55e;
+        }
+
+        .rank-name { display: flex; gap: 10px; color: #e2e8f0; }
+        .rank-score { color: #22c55e; font-weight: 800; }
+        .empty-state { color: #94a3b8; padding: 20px 0; font-size: 0.9rem; }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="screen active">
+        <div class="glass-panel">
+            <h1>HACKATHON TABU</h1>
+            
+            <div class="input-group">
+                <label>Süre Sınırı</label>
+                <select id="time-select">
+                    <option value="60">60 Saniye</option>
+                    <option value="90">90 Saniye</option>
+                    <option value="120">120 Saniye</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Doğru Cevap Bonusu</label>
+                <select id="bonus-select">
+                    <option value="0">Süre Eklenmesin</option>
+                    <option value="3">+3 Saniye</option>
+                    <option value="5">+5 Saniye</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="startGame()">OYUNA BAŞLA</button>
+            <button class="btn btn-secondary" onclick="openLeaderboardFromMenu()">LİDERLİK TABLOSU</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <div class="stat-box">
+                <span class="stat-label">SKOR</span>
+                <span class="stat-value" id="score" style="color: #22c55e;">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">SÜRE</span>
+                <span class="stat-value" id="timer" style="color: #eab308;">60</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">PAS HAKKI</span>
+                <span class="stat-value" id="pass-count" style="color: #94a3b8;">3</span>
+            </div>
+        </div>
+
+        <div class="card-container">
+            <img id="card-image" src="" alt="Tabu Kartı">
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-game btn-taboo" onclick="handleAnswer(-20)">TABU <span>-20 PUAN</span></button>
+            <button class="btn btn-game btn-correct" onclick="handleAnswer(10)">DOĞRU <span>+10 PUAN</span></button>
+            <button class="btn btn-game btn-pass" id="btn-pass" onclick="handlePass()">PAS <span>0 PUAN</span></button>
+        </div>
+    </div>
+
+    <div id="end-screen" class="screen">
+        <div class="glass-panel">
+            <h1 style="color: #ef4444; background: none; -webkit-text-fill-color: #ef4444;">SÜRE BİTTİ!</h1>
+            <p style="color: #94a3b8; font-weight: 500; text-transform: uppercase;">Toplam Skorun</p>
+            <h2 style="font-size: 4rem; color: #22c55e; margin: 10px 0 30px 0;" id="final-score">0</h2>
+            
+            <div class="input-group">
+                <label>Takım veya Oyuncu Adı</label>
+                <input type="text" id="player-name" placeholder="Adınızı girin..." autocomplete="off">
+            </div>
+
+            <button class="btn btn-primary" onclick="saveScore()">SKORU KAYDET</button>
+            <button class="btn btn-secondary" onclick="resetToMenu()">KAYDETMEDEN ÇIK</button>
+        </div>
+    </div>
+
+    <div id="leaderboard-screen" class="screen">
+        <div class="glass-panel">
+            <h1>EN İYİLER</h1>
+            
+            <div class="filter-group">
+                <select id="filter-time" onchange="renderLeaderboard()">
+                    <option value="60">60 Saniye</option>
+                    <option value="90">90 Saniye</option>
+                    <option value="120">120 Saniye</option>
+                </select>
+                <select id="filter-bonus" onchange="renderLeaderboard()">
+                    <option value="0">Süresiz</option>
+                    <option value="3">+3 Saniye</option>
+                    <option value="5">+5 Saniye</option>
+                </select>
+            </div>
+
+            <ul class="leaderboard-list" id="leaderboard-list">
+                </ul>
+            <button class="btn btn-secondary" onclick="resetToMenu()">ANA MENÜYE DÖN</button>
+        </div>
+    </div>
+
+    <script>
+        // --- AYARLAR ---
+        const totalImages = 103; // Kart sayısını güncelledik
+        const imageExtension = ".png"; // Uzantıyı PNG yaptık
+
+        // --- DEĞİŞKENLER ---
+        let availableCards = [];
+        let score = 0;
+        let timeLeft = 60;
+        let timeBonus = 0;
+        let passesLeft = 3;
+        let timerInterval;
+        
+        // Kategori kaydı için oynanan oyunun ayarlarını hafızada tutalım
+        let playedTimeStr = "60"; 
+        let playedBonusStr = "0";
+
+        // --- YARDIMCI FONKSİYONLAR ---
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function shuffleCards() {
+            let cards = [];
+            for (let i = 1; i <= totalImages; i++) cards.push(i);
+            return cards.sort(() => Math.random() - 0.5);
+        }
+
+        // --- OYUN AKIŞI ---
+        function startGame() {
+            const timeSelect = document.getElementById('time-select');
+            const bonusSelect = document.getElementById('bonus-select');
+            
+            timeLeft = parseInt(timeSelect.value);
+            timeBonus = parseInt(bonusSelect.value);
+            
+            // Oynanan ayarları değişkene kaydet
+            playedTimeStr = timeSelect.value;
+            playedBonusStr = bonusSelect.value;
+            
+            score = 0;
+            passesLeft = 3;
+            availableCards = shuffleCards();
+            
+            document.getElementById('score').innerText = score;
+            document.getElementById('timer').innerText = timeLeft;
+            document.getElementById('pass-count').innerText = passesLeft;
+            document.getElementById('timer').classList.remove('hurry');
+            document.getElementById('btn-pass').disabled = false;
+            
+            switchScreen('game-screen');
+            loadNextCard();
+            
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = timeLeft;
+            
+            if (timeLeft <= 10) timerEl.classList.add('hurry');
+            else timerEl.classList.remove('hurry');
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                endGame();
+            }
+        }
+
+        function loadNextCard() {
+            if (availableCards.length === 0) availableCards = shuffleCards(); 
+            const nextCardId = availableCards.pop();
+            document.getElementById('card-image').src = nextCardId + imageExtension;
+        }
+
+        function handleAnswer(points) {
+            score += points;
+            if (points > 0) timeLeft += timeBonus; 
+            document.getElementById('score').innerText = score;
+            document.getElementById('timer').innerText = timeLeft;
+            loadNextCard();
+        }
+
+        function handlePass() {
+            if (passesLeft > 0) {
+                passesLeft--;
+                document.getElementById('pass-count').innerText = passesLeft;
+                loadNextCard();
+                if (passesLeft === 0) document.getElementById('btn-pass').disabled = true;
+            }
+        }
+
+        function endGame() {
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('player-name').value = ''; 
+            switchScreen('end-screen');
+        }
+
+        function resetToMenu() {
+            switchScreen('start-screen');
+        }
+
+        // --- LİDERLİK TABLOSU ---
+        function saveScore() {
+            const playerName = document.getElementById('player-name').value.trim() || "Bilinmeyen Takım";
+            
+            let leaderboard = JSON.parse(localStorage.getItem('tabooLeaderboardKategorili')) || [];
+            
+            // Yeni skoru kategori bilgisiyle birlikte kaydet
+            leaderboard.push({ 
+                name: playerName, 
+                score: score, 
+                timeCat: playedTimeStr, 
+                bonusCat: playedBonusStr 
+            });
+            
+            localStorage.setItem('tabooLeaderboardKategorili', JSON.stringify(leaderboard));
+            
+            // Liderlik tablosu açıldığında kullanıcının oynadığı kategoriyi otomatik seç
+            document.getElementById('filter-time').value = playedTimeStr;
+            document.getElementById('filter-bonus').value = playedBonusStr;
+            
+            switchScreen('leaderboard-screen');
+            renderLeaderboard();
+        }
+
+        function openLeaderboardFromMenu() {
+            // Ana menüden açılırken mevcut seçili ayarları filtreye yansıt
+            document.getElementById('filter-time').value = document.getElementById('time-select').value;
+            document.getElementById('filter-bonus').value = document.getElementById('bonus-select').value;
+            
+            switchScreen('leaderboard-screen');
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const filterTime = document.getElementById('filter-time').value;
+            const filterBonus = document.getElementById('filter-bonus').value;
+            
+            let leaderboard = JSON.parse(localStorage.getItem('tabooLeaderboardKategorili')) || [];
+            
+            // Sadece seçili kategoriye ait skorları filtrele
+            let filteredBoard = leaderboard.filter(entry => entry.timeCat === filterTime && entry.bonusCat === filterBonus);
+            
+            // Yüksek skordan düşüğe sırala ve ilk 10'u al
+            filteredBoard.sort((a, b) => b.score - a.score);
+            filteredBoard = filteredBoard.slice(0, 10);
+            
+            const listEl = document.getElementById('leaderboard-list');
+            listEl.innerHTML = '';
+
+            if (filteredBoard.length === 0) {
+                listEl.innerHTML = `<li class="empty-state">Bu kategoride henüz skor kaydedilmedi.</li>`;
+            } else {
+                filteredBoard.forEach((entry, index) => {
+                    listEl.innerHTML += `
+                        <li class="leaderboard-item">
+                            <div class="rank-name">
+                                <span>${index + 1}.</span>
+                                <span>${entry.name}</span>
+                            </div>
+                            <span class="rank-score">${entry.score} P</span>
+                        </li>
+                    `;
+                });
+            }
+        }
+    </script>
+</body>
+</html>
